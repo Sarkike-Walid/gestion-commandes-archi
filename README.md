@@ -37,4 +37,3 @@ mvn test
 - Collection Postman : `postman/gestion-commandes.postman_collection.json`
 - Diagrammes UML (PlantUML) : `docs/uml/`
 - Documentation Architecture & API : `docs/architecture/`, `docs/api/`
-- Rapport technique : `docs/rapport/rapport-technique.docx`
