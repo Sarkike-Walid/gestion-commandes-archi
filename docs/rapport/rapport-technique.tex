@@ -1,0 +1,294 @@
+\documentclass[12pt,a4paper]{report}
+
+% --- Encodage et langue ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+
+% --- Mise en page ---
+\usepackage[top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+% --- Graphiques, tableaux et couleurs ---
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{primary}{RGB}{37, 99, 235}
+\definecolor{dark}{RGB}{15, 23, 42}
+\definecolor{codebg}{RGB}{248, 250, 252}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primary,
+    urlcolor=primary,
+    pdftitle={Rapport Technique - Gestion des Commandes Clients (Microservices)},
+    pdfauthor={ENSA Agadir - SITCN2}
+}
+
+% --- Style des blocs de code ---
+\lstset{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{gray!40},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    showstringspaces=false
+}
+
+% --- En-tête et pied de page ---
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small ENSA Agadir --- Architecture Logicielle}
+\fancyhead[R]{\small Gestion des Commandes Clients}
+\fancyfoot[C]{\thepage}
+
+\begin{document}
+
+% ==============================================================================
+% PAGE DE GARDE
+% ==============================================================================
+\begin{titlepage}
+    \centering
+    {\Large \textbf{Université Ibn Zohr --- ENSA Agadir}}\\[0.3cm]
+    {\large Filière : SITCN2 --- Matière : Architecture Logicielle}\\[2.5cm]
+
+    \rule{\linewidth}{0.5mm}\\[0.6cm]
+    {\Huge \textbf{RAPPORT TECHNIQUE DE PROJET}}\\[0.4cm]
+    {\LARGE Conception et Réalisation d'une Application de Gestion des Commandes Clients basée sur une Architecture Microservices}\\[0.4cm]
+    \rule{\linewidth}{0.5mm}\\[2cm]
+
+    \begin{flushleft}
+        \textbf{Réalisé par :} \textit{Nom Prénom de l'étudiant(e)} \\
+        \textbf{Encadré par :} \textit{Nom du Professeur} \\
+        \textbf{Technologies :} Java 17, Spring Boot 3.3.5, Spring Cloud 2023.0.3, MySQL, React (Vite), Docker
+    \end{flushleft}
+
+    \vfill
+    {\large Année universitaire : 2025--2026}
+\end{titlepage}
+
+\tableofcontents
+\listoftables
+\newpage
+
+% ==============================================================================
+% CHAPITRE 1 : INTRODUCTION ET OBJECTIFS
+% ==============================================================================
+\chapter{Introduction et Objectifs du Projet}
+
+\section{Contexte du projet}
+Dans le cadre du module \textbf{Architecture Logicielle} à l'ENSA Agadir, il nous a été demandé de concevoir et de développer une application web distribuée reposant sur une \textbf{architecture microservices}. Contrairement à une architecture monolithique où toutes les fonctionnalités sont couplées au sein d'un même exécutable et d'une base de données unique, l'approche microservices consiste à découper le système en petits services autonomes, centrés chacun sur un domaine métier précis.
+
+Le sujet retenu est la \textbf{Gestion des Commandes Clients}, couvrant la gestion des clients, du catalogue de produits et des stocks, la création et le suivi des commandes, ainsi que l'authentification sécurisée des utilisateurs.
+
+\section{Objectifs pédagogiques et techniques}
+Conformément au cahier des charges du projet, les objectifs principaux sont :
+\begin{itemize}
+    \item Mettre en œuvre une \textbf{architecture microservices} avec communication par \textbf{API REST} au format \textbf{JSON}.
+    \item Modéliser le système à l'aide du langage \textbf{UML} (cas d'utilisation, classes, séquence, états, composants).
+    \item Développer des microservices indépendants avec \textbf{Spring Boot} en respectant la séparation des responsabilités.
+    \item Assurer la persistance des données via un ORM (\textbf{Spring Data JPA / Hibernate}) et un SGBD relationnel (\textbf{MySQL}), selon le principe d'une base isolée par service.
+    \item Centraliser l'accès et la sécurité via une \textbf{API Gateway}, un serveur de découverte (\textbf{Eureka}) et une authentification \textbf{JWT}.
+    \item Valider l'ensemble par des tests unitaires, une collection \textbf{Postman}, une \textbf{interface utilisateur React} et une conteneurisation \textbf{Docker}.
+\end{itemize}
+
+% ==============================================================================
+% CHAPITRE 2 : ANALYSE DES BESOINS
+% ==============================================================================
+\chapter{Analyse des Besoins et Règles Métier}
+
+\section{Acteurs du système}
+\begin{itemize}
+    \item \textbf{Gestionnaire} : s'authentifie, gère les clients, les produits et les commandes (création, ajout d'articles, suivi des statuts).
+    \item \textbf{Administrateur (\texttt{ADMIN})} : dispose de l'ensemble des droits du gestionnaire, ainsi que de la création de nouveaux comptes utilisateurs.
+\end{itemize}
+
+\section{Besoins fonctionnels}
+\begin{enumerate}
+    \item \textbf{Authentification} : inscription et connexion avec génération d'un token JWT et hashage BCrypt des mots de passe.
+    \item \textbf{Gestion des clients (CRUD)} : création, consultation, modification et suppression avec unicité de l'adresse email.
+    \item \textbf{Gestion des produits et du stock (CRUD)} : gestion du catalogue et déduction atomique du stock lors des commandes.
+    \item \textbf{Gestion des commandes} : création pour un client existant, ajout/modification/suppression de lignes d'articles, calcul automatique des sous-totaux et du montant total, et suivi des transitions d'état.
+\end{enumerate}
+
+\section{Règles métier strictes}
+\begin{itemize}
+    \item \textbf{R1 (Existence du client)} : à la création d'une commande, \texttt{commande-service} vérifie l'existence du client via \texttt{client-service}. Statut initial : \texttt{EN\_ATTENTE}.
+    \item \textbf{R2 (Prix figé et stock)} : à l'ajout d'une ligne, le prix actuel du produit est copié dans \texttt{prixUnitaire} et le stock disponible est vérifié.
+    \item \textbf{R3 (Calcul du montant)} : $\text{montantTotal} = \sum (\text{quantite} \times \text{prixUnitaire})$, recalculé à chaque modification de ligne.
+    \item \textbf{R4 (Verrouillage des lignes)} : les lignes ne sont modifiables que si la commande est à l'état \texttt{EN\_ATTENTE} (sinon HTTP \texttt{409 Conflict}).
+    \item \textbf{R5 (Machine à états)} : transitions autorisées uniquement :
+    \[
+        \texttt{EN\_ATTENTE} \rightarrow \texttt{VALIDEE} \rightarrow \texttt{EXPEDIEE} \rightarrow \texttt{LIVREE}, \quad \{\texttt{EN\_ATTENTE}, \texttt{VALIDEE}\} \rightarrow \texttt{ANNULEE}.
+    \]
+    \item \textbf{R6 (Déduction du stock)} : au passage à \texttt{VALIDEE}, le stock est déduit via \texttt{PUT /produits/\{id\}/stock}. En cas de stock insuffisant, la validation est refusée (HTTP \texttt{409}).
+    \item \textbf{R7 (Isolation des bases)} : aucune base de données partagée ; les références inter-services utilisent uniquement les identifiants (\texttt{clientId}, \texttt{produitId}).
+\end{itemize}
+
+% ==============================================================================
+% CHAPITRE 3 : MODÉLISATION UML
+% ==============================================================================
+\chapter{Modélisation UML}
+
+La modélisation complète du système a été réalisée en \textbf{PlantUML} dans le répertoire \texttt{docs/uml/}. Elle s'articule autour de cinq diagrammes complémentaires.
+
+\section{Diagramme de cas d'utilisation (\texttt{cas-utilisation.puml})}
+Représente les interactions des acteurs \textit{Gestionnaire} et \textit{Administrateur} avec les quatre modules fonctionnels (Authentification, Clients, Produits, Commandes) ainsi que les relations d'inclusion (\texttt{<<include>>}) pour le calcul des montants et la mise à jour du stock.
+% Décommentez la ligne suivante après exportation du fichier .puml en PNG :
+% \begin{figure}[H]\centering\includegraphics[width=0.9\textwidth]{../uml/cas-utilisation.png}\caption{Diagramme de cas d'utilisation}\end{figure}
+
+\section{Diagramme de classes (\texttt{diagramme-classes.puml})}
+Décrit les entités métier (\texttt{Utilisateur}, \texttt{Role}, \texttt{Client}, \texttt{Produit}, \texttt{Commande}, \texttt{LigneCommande}, \texttt{StatutCommande}) regroupées par microservice et base de données, avec les liens logiques par identifiant entre services.
+% \begin{figure}[H]\centering\includegraphics[width=0.95\textwidth]{../uml/diagramme-classes.png}\caption{Diagramme de classes par microservice}\end{figure}
+
+\section{Diagramme de séquence (\texttt{sequence-creation-commande.puml})}
+Illustre le scénario complet de création et validation d'une commande : Frontend $\rightarrow$ API Gateway (vérification JWT) $\rightarrow$ \texttt{commande-service} $\rightarrow$ appels synchrones OpenFeign vers \texttt{client-service} et \texttt{produit-service}.
+% \begin{figure}[H]\centering\includegraphics[width=0.95\textwidth]{../uml/sequence-creation-commande.png}\caption{Séquence de création et validation d'une commande}\end{figure}
+
+\section{Diagramme d'états-transitions (\texttt{etats-commande.puml})}
+Formalise le cycle de vie de l'entité \texttt{Commande} et les gardes associées (verrouillage des lignes hors \texttt{EN\_ATTENTE}, déduction du stock sur \texttt{VALIDEE}).
+% \begin{figure}[H]\centering\includegraphics[width=0.8\textwidth]{../uml/etats-commande.png}\caption{Diagramme d'états de la commande}\end{figure}
+
+\section{Diagramme de composants (\texttt{composants.puml})}
+Présente l'architecture de déploiement logique : Frontend React, API Gateway, serveur Eureka, les quatre microservices métier et les quatre schémas MySQL isolés.
+% \begin{figure}[H]\centering\includegraphics[width=0.95\textwidth]{../uml/composants.png}\caption{Diagramme de composants de l'architecture}\end{figure}
+
+% ==============================================================================
+% CHAPITRE 4 : ARCHITECTURE ET CHOIX TECHNIQUES
+% ==============================================================================
+\chapter{Architecture et Choix Techniques}
+
+\section{Décomposition en microservices}
+Le projet est structuré en un projet multi-modules Maven (\texttt{pom.xml} parent) regroupant six services Spring Boot 3.3.5 (Java 17) et Spring Cloud 2023.0.3 :
+
+\begin{table}[H]
+\centering
+\caption{Cartographie des microservices et ports}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Service} & \textbf{Port} & \textbf{Base MySQL} & \textbf{Responsabilité} \\ \midrule
+\texttt{discovery-service} & 8761 & Aucune & Serveur Eureka (enregistrement et découverte) \\
+\texttt{api-gateway} & 8080 & Aucune & Point d'entrée unique, routage \texttt{lb://}, CORS, JWT \\
+\texttt{auth-service} & 8081 & \texttt{auth\_db} & Inscription, connexion BCrypt, génération JWT \\
+\texttt{client-service} & 8082 & \texttt{client\_db} & Opérations CRUD sur les clients \\
+\texttt{produit-service} & 8083 & \texttt{produit\_db} & Opérations CRUD produits et déduction du stock \\
+\texttt{commande-service} & 8084 & \texttt{commande\_db} & Commandes, lignes, calcul montants, statuts \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Justification des choix technologiques}
+\begin{itemize}
+    \item \textbf{Spring Boot 3.3.5 \& Java 17} : standard LTS robuste, support natif de \texttt{jakarta.validation} et d'Hibernate 6.
+    \item \textbf{Spring Cloud Eureka} : évite le couplage par adresses IP/ports statiques.
+    \item \textbf{Spring Cloud Gateway (WebFlux)} : passerelle réactive non bloquante centralisant le routage dynamique (\texttt{lb://<service>}), le CORS et le filtre global JWT.
+    \item \textbf{OpenFeign} : client HTTP déclaratif permettant à \texttt{commande-service} d'invoquer \texttt{client-service} et \texttt{produit-service} via Eureka.
+    \item \textbf{Spring Security + JJWT (0.12.6)} : authentification \textit{stateless} par jeton signé HMAC-SHA256 et chiffrement BCrypt.
+    \item \textbf{MySQL 8 + profil H2 local} : persistance relationnelle isolée par service en production/XAMPP, avec profil \texttt{local} en mémoire (H2) pour les tests rapides.
+    \item \textbf{React 18 + Vite + Axios} : interface SPA légère et réactive communiquant exclusivement avec la Gateway.
+\end{itemize}
+
+% ==============================================================================
+% CHAPITRE 5 : IMPLÉMENTATION ET API REST
+% ==============================================================================
+\chapter{Implémentation et Documentation des API REST}
+
+\section{Structure interne des microservices}
+Chaque microservice suit une architecture en couches stricte :
+\[
+    \texttt{Controller} \longrightarrow \texttt{Service} \longrightarrow \texttt{Repository} \longrightarrow \texttt{MySQL}
+\]
+Les entités JPA ne sont jamais exposées directement : toutes les entrées/sorties utilisent des \textbf{DTO} validés par \texttt{@Valid}, avec injection des dépendances par constructeur (\texttt{@RequiredArgsConstructor} de Lombok). Un \texttt{@RestControllerAdvice} (\texttt{GlobalExceptionHandler}) uniformise les erreurs au format JSON \texttt{\{timestamp, status, message\}}.
+
+\section{Principaux endpoints REST (via \texttt{http://localhost:8080})}
+Toutes les routes ci-dessous nécessitent le header \texttt{Authorization: Bearer <jwt>}, à l'exception de \texttt{/auth/**} :
+
+\begin{longtable}{@{}lll@{}}
+\caption{Synthèse des endpoints REST exposés par la Gateway} \\
+\toprule
+\textbf{Méthode} & \textbf{Endpoint} & \textbf{Description / Codes HTTP} \\ \midrule
+\endfirsthead
+\toprule
+\textbf{Méthode} & \textbf{Endpoint} & \textbf{Description / Codes HTTP} \\ \midrule
+\endhead
+POST & \texttt{/auth/register} & Inscription utilisateur (\texttt{201} / \texttt{409}) \\
+POST & \texttt{/auth/login} & Connexion et retour du JWT (\texttt{200} / \texttt{401}) \\
+POST & \texttt{/clients} & Créer un client (\texttt{201} / \texttt{400} / \texttt{409}) \\
+GET & \texttt{/clients}, \texttt{/clients/\{id\}} & Lister ou consulter un client (\texttt{200} / \texttt{404}) \\
+PUT / DELETE & \texttt{/clients/\{id\}} & Modifier (\texttt{200}) ou supprimer (\texttt{204}) un client \\
+POST & \texttt{/produits} & Créer un produit (\texttt{201} / \texttt{400}) \\
+GET & \texttt{/produits}, \texttt{/produits/\{id\}} & Lister ou consulter un produit (\texttt{200} / \texttt{404}) \\
+PUT / DELETE & \texttt{/produits/\{id\}} & Modifier (\texttt{200}) ou supprimer (\texttt{204}) un produit \\
+PUT & \texttt{/produits/\{id\}/stock} & Déduire du stock (\texttt{200} / \texttt{409} si insuffisant) \\
+POST & \texttt{/commandes} & Créer une commande \texttt{EN\_ATTENTE} (\texttt{201} / \texttt{404}) \\
+GET & \texttt{/commandes?clientId=} & Lister toutes les commandes ou par client (\texttt{200}) \\
+POST & \texttt{/commandes/\{id\}/lignes} & Ajouter un article (\texttt{200} / \texttt{409}) \\
+PUT / DELETE & \texttt{/commandes/\{id\}/lignes/\{ligneId\}} & Modifier qté / retirer ligne (\texttt{200} / \texttt{409}) \\
+PUT & \texttt{/commandes/\{id\}/statut} & Transition de statut (\texttt{200} / \texttt{409}) \\
+DELETE & \texttt{/commandes/\{id\}} & Supprimer une commande (\texttt{204} / \texttt{404}) \\ \bottomrule
+\end{longtable}
+
+% ==============================================================================
+% CHAPITRE 6 : TESTS ET INTERFACE UTILISATEUR
+% ==============================================================================
+\chapter{Tests et Interface Utilisateur}
+
+\section{Tests unitaires (JUnit 5 et Mockito)}
+Vingt-trois (23) tests unitaires ont été écrits et exécutés avec succès via \texttt{mvn test} :
+\begin{itemize}
+    \item \texttt{ClientServiceTest} (8 tests) : création, conflit email, lecture, mise à jour, suppression.
+    \item \texttt{ProduitServiceTest} (7 tests) : CRUD produits, déduction de stock et levée de \texttt{StockInsuffisantException}.
+    \item \texttt{CommandeServiceTest} (8 tests) : création via Feign, recalcul du montant total, blocage hors \texttt{EN\_ATTENTE}, déduction du stock sur \texttt{VALIDEE} et rejet des transitions interdites.
+\end{itemize}
+
+\section{Tests d'intégration avec Postman}
+La collection \texttt{postman/gestion-commandes.postman\_collection.json} automatise le scénario complet :
+\begin{enumerate}
+    \item Inscription et connexion (\texttt{Login}) avec script JavaScript stockant automatiquement le JWT dans la variable \texttt{\{\{jwt\}\}}.
+    \item Vérification du rejet sans token (HTTP \texttt{401 Unauthorized}).
+    \item Création en chaîne d'un client, d'un produit, d'une commande et d'une ligne d'article.
+    \item Validation des transitions d'état et des refus métier (HTTP \texttt{409 Conflict}).
+\end{enumerate}
+
+\section{Interface utilisateur React (Vite)}
+Le frontend (\texttt{frontend/}, port \texttt{5173}) propose cinq pages protégées par \texttt{PrivateRoute} : \textit{LoginPage}, \textit{ClientsPage}, \textit{ProduitsPage}, \textit{CommandesPage} et \textit{CommandeDetailPage}. Un intercepteur Axios injecte automatiquement le token JWT dans chaque requête et redirige vers \texttt{/login} en cas d'expiration (\texttt{401}).
+
+% ==============================================================================
+% CHAPITRE 7 : DÉPLOIEMENT, DIFFICULTÉS ET SOLUTIONS
+% ==============================================================================
+\chapter{Configuration, Déploiement et Difficultés Rencontrées}
+
+\section{Déploiement et exécution}
+Deux modes d'exécution sont prévus :
+\begin{itemize}
+    \item \textbf{Conteneurisé (Docker Compose)} : le fichier \texttt{docker-compose.yml} orchestre MySQL 8.0, les 6 microservices (Dockerfiles multi-stage Maven $\rightarrow$ JRE 17) et le frontend (Nginx), avec ordre de démarrage garanti par \texttt{depends\_on} et \texttt{healthcheck}.
+    \item \textbf{Local (IntelliJ IDEA + XAMPP / H2)} : démarrage direct avec MySQL sous XAMPP (visualisable dans phpMyAdmin) ou en mémoire via le profil Spring \texttt{local}.
+\end{itemize}
+
+\section{Difficultés rencontrées et solutions adoptées}
+\begin{enumerate}
+    \item \textbf{Incompatibilité Lombok avec JDK 27} (\texttt{TypeTag :: UNKNOWN}) : résolue en configurant explicitement \textbf{OpenJDK 17} comme SDK du projet et dans la configuration Maven.
+    \item \textbf{Conflit Spring MVC / WebFlux sur l'API Gateway} : résolu en excluant \texttt{spring-boot-starter-web} dans \texttt{api-gateway} et en utilisant \texttt{CorsWebFilter} réactif.
+    \item \textbf{Propagation des erreurs OpenFeign} : ajout de gestionnaires dédiés pour \texttt{FeignException.NotFound} (\texttt{404}) et \texttt{FeignException.Conflict} (\texttt{409}) dans \texttt{GlobalExceptionHandler}.
+    \item \textbf{Différence de mot de passe MySQL (Docker vs XAMPP)} : paramétrage via variable d'environnement \texttt{\$\{MYSQL\_PASSWORD:\}} (vide par défaut pour XAMPP, \texttt{root} injecté par \texttt{docker-compose.yml}).
+\end{enumerate}
+
+% ==============================================================================
+% CHAPITRE 8 : CONCLUSION
+% ==============================================================================
+\chapter{Conclusion}
+
+Ce projet nous a permis de mettre en pratique l'ensemble des principes fondamentaux d'une architecture microservices moderne : découplage métier, isolation des bases de données, découverte dynamique avec Eureka, routage et sécurisation centralisés par API Gateway + JWT, communication synchrone par OpenFeign et déploiement conteneurisé avec Docker.
+
+Comme perspectives d'évolution, le système pourrait intégrer un bus d'événements asynchrone (RabbitMQ ou Apache Kafka) pour les notifications clients, ainsi qu'un mécanisme de tolérance aux pannes (Circuit Breaker avec Resilience4j) sur les appels inter-services.
+
+\end{document}

@@ -1,0 +1,24 @@
+@startuml
+[*] --> EN_ATTENTE : Création de commande\n(lignes modifiables)
+
+EN_ATTENTE --> VALIDEE : Valider\n[déduction du stock via produit-service]
+EN_ATTENTE --> ANNULEE : Annuler
+
+VALIDEE --> EXPEDIEE : Expédier
+VALIDEE --> ANNULEE : Annuler
+
+EXPEDIEE --> LIVREE : Livrer
+
+LIVREE --> [*]
+ANNULEE --> [*]
+
+note right of EN_ATTENTE
+  Seul état où l'ajout, la modification
+  et la suppression de lignes sont autorisés.
+end note
+
+note right of VALIDEE
+  Toute autre transition lève
+  TransitionInvalideException (HTTP 409).
+end note
+@enduml

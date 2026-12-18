@@ -1,0 +1,26 @@
+# Maven / Java
+target/
+*.jar
+*.war
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Frontend Node / Vite
+frontend/node_modules/
+frontend/dist/
+.env
+.env.local
+
+# OS & Installeurs / Archives
+.DS_Store
+Thumbs.db
+SITCN2 PROJET  Archi Logiciel.pdf
+*.exe
+*.tgz

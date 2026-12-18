@@ -1,0 +1,46 @@
+@startuml
+skinparam componentStyle uml2
+
+node "Navigateur Client" {
+  [Frontend React (Vite)\nPort 5173] as FE
+}
+
+node "Infrastructure Spring Cloud" {
+  [API Gateway (WebFlux)\nPort 8080\n(Routage + CORS + Filtre JWT)] as GW
+  [Discovery Service (Eureka)\nPort 8761] as EUREKA
+}
+
+node "Microservices Métier" {
+  [auth-service\nPort 8081] as AUTH
+  [client-service\nPort 8082] as CLI
+  [produit-service\nPort 8083] as PRD
+  [commande-service\nPort 8084] as CMD
+}
+
+database "MySQL 8.0" {
+  database "auth_db" as DB_AUTH
+  database "client_db" as DB_CLI
+  database "produit_db" as DB_PRD
+  database "commande_db" as DB_CMD
+}
+
+FE --> GW : REST / JSON (HTTPS/HTTP)
+GW --> AUTH : lb://auth-service
+GW --> CLI : lb://client-service
+GW --> PRD : lb://produit-service
+GW --> CMD : lb://commande-service
+
+CMD ..> CLI : OpenFeign
+CMD ..> PRD : OpenFeign
+
+GW --> EUREKA : Résolution lb://
+AUTH --> EUREKA : Enregistrement
+CLI --> EUREKA : Enregistrement
+PRD --> EUREKA : Enregistrement
+CMD --> EUREKA : Enregistrement
+
+AUTH --> DB_AUTH : JPA / Hibernate
+CLI --> DB_CLI : JPA / Hibernate
+PRD --> DB_PRD : JPA / Hibernate
+CMD --> DB_CMD : JPA / Hibernate
+@enduml

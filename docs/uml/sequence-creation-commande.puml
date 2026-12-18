@@ -1,0 +1,41 @@
+@startuml
+actor "Gestionnaire" as U
+participant "Frontend React" as FE
+participant "API Gateway\n(8080)" as GW
+participant "commande-service\n(8084)" as CMD
+participant "client-service\n(8082)" as CLI
+participant "produit-service\n(8083)" as PRD
+
+U -> FE : Créer une commande (clientId)
+FE -> GW : POST /commandes + Bearer JWT
+GW -> GW : Vérifier signature & expiration JWT
+GW -> CMD : POST /commandes (X-Auth-User)
+CMD -> CLI : GET /clients/{clientId} (OpenFeign)
+CLI --> CMD : 200 OK (ClientDTO)
+CMD -> CMD : Créer Commande (statut = EN_ATTENTE)
+CMD --> GW : 201 Created (CommandeDTO)
+GW --> FE : 201 Created
+
+U -> FE : Ajouter un article (produitId, quantite)
+FE -> GW : POST /commandes/{id}/lignes + Bearer JWT
+GW -> CMD : POST /commandes/{id}/lignes
+CMD -> PRD : GET /produits/{produitId} (OpenFeign)
+PRD --> CMD : 200 OK (ProduitDTO : prix, stock)
+CMD -> CMD : Vérifier stock, copier prixUnitaire,\ncalculer sousTotal & montantTotal
+CMD --> GW : 200 OK (CommandeDTO)
+GW --> FE : 200 OK
+
+U -> FE : Valider la commande
+FE -> GW : PUT /commandes/{id}/statut (VALIDEE) + JWT
+GW -> CMD : PUT /commandes/{id}/statut
+CMD -> PRD : PUT /produits/{produitId}/stock (OpenFeign)
+alt Stock suffisant
+  PRD --> CMD : 200 OK
+  CMD -> CMD : Statut = VALIDEE
+  CMD --> GW : 200 OK
+else Stock insuffisant
+  PRD --> CMD : 409 Conflict
+  CMD --> GW : 409 Conflict
+end
+GW --> FE : Réponse HTTP
+@enduml

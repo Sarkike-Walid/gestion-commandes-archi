@@ -1,0 +1,51 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Gestionnaire" as G
+actor "Administrateur" as A
+A --|> G
+
+rectangle "Système de Gestion des Commandes Clients" {
+  package "Authentification" {
+    usecase "S'authentifier (Login JWT)" as UC1
+    usecase "Créer un compte utilisateur" as UC2
+  }
+
+  package "Gestion des Clients" {
+    usecase "Consulter les clients" as UC3
+    usecase "Créer / Modifier un client" as UC4
+    usecase "Supprimer un client" as UC5
+  }
+
+  package "Gestion des Produits" {
+    usecase "Consulter les produits & stock" as UC6
+    usecase "Créer / Modifier un produit" as UC7
+    usecase "Mettre à jour le stock" as UC8
+  }
+
+  package "Gestion des Commandes" {
+    usecase "Créer une commande" as UC9
+    usecase "Ajouter / Modifier / Supprimer\ndes lignes d'articles" as UC10
+    usecase "Calculer le montant total" as UC11
+    usecase "Valider une commande" as UC12
+    usecase "Expédier / Livrer / Annuler\nune commande" as UC13
+  }
+}
+
+G --> UC1
+A --> UC2
+G --> UC3
+G --> UC4
+G --> UC5
+G --> UC6
+G --> UC7
+G --> UC8
+G --> UC9
+G --> UC10
+G --> UC12
+G --> UC13
+
+UC10 ..> UC11 : <<include>>
+UC12 ..> UC8 : <<include>>
+@enduml

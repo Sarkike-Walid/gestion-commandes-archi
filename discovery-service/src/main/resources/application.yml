@@ -1,0 +1,23 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: discovery-service
+
+eureka:
+  instance:
+    hostname: ${EUREKA_HOST:localhost}
+  client:
+    # Ce service est le serveur Eureka : il ne doit pas s'enregistrer lui-même
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: http://${EUREKA_HOST:localhost}:${server.port}/eureka/
+
+# Exposition de l'endpoint /actuator/health pour Docker Compose
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

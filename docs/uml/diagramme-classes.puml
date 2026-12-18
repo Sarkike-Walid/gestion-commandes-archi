@@ -1,0 +1,75 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+package "auth-service (auth_db)" {
+  enum Role {
+    ADMIN
+    GESTIONNAIRE
+  }
+
+  class Utilisateur {
+    - id : Long
+    - username : String
+    - password : String
+    - role : Role
+  }
+
+  Utilisateur --> Role
+}
+
+package "client-service (client_db)" {
+  class Client {
+    - id : Long
+    - nom : String
+    - prenom : String
+    - email : String
+    - telephone : String
+    - adresse : String
+  }
+}
+
+package "produit-service (produit_db)" {
+  class Produit {
+    - id : Long
+    - nom : String
+    - description : String
+    - prix : BigDecimal
+    - stock : Integer
+  }
+}
+
+package "commande-service (commande_db)" {
+  enum StatutCommande {
+    EN_ATTENTE
+    VALIDEE
+    EXPEDIEE
+    LIVREE
+    ANNULEE
+    + peutTransitionnerVers(cible : StatutCommande) : boolean
+  }
+
+  class Commande {
+    - id : Long
+    - dateCommande : LocalDateTime
+    - statut : StatutCommande
+    - montantTotal : BigDecimal
+    - clientId : Long
+    + recalculerMontantTotal() : void
+  }
+
+  class LigneCommande {
+    - id : Long
+    - produitId : Long
+    - quantite : Integer
+    - prixUnitaire : BigDecimal
+    - sousTotal : BigDecimal
+    + calculerSousTotal() : void
+  }
+
+  Commande "1" *-- "0..*" LigneCommande : contient
+  Commande --> StatutCommande
+}
+
+Commande ..> Client : référence par clientId (REST / Feign)
+LigneCommande ..> Produit : référence par produitId (REST / Feign)
+@enduml
